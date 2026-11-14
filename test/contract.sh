@@ -21,4 +21,15 @@ grep -q dsh-auth- "$J" || fail "no upstream session cookie issued"
 docker restart "$NAME" >/dev/null
 for _ in $(seq 1 120); do [ "$(code "$B/healthz")" = 200 ] && break; sleep 1; done
 [ "$(code -u $U:$P -b "$J" "$B/")" = 200 ] || fail "cookie lost across restart"
+
+# Deployers type their own username on the deploy form. A space, a quote or a
+# backslash in it must neither crash the boot nor change what they log in with.
+for U2 in 'John Doe' 'say "hi"' 'back\slash'; do
+  docker rm -f "$NAME" >/dev/null 2>&1
+  docker run -d --name "$NAME" -p "$PORT:8080" -e DSH_UI_USERNAME="$U2" -e DSH_UI_USERPASS=$P "$IMAGE" >/dev/null
+  for _ in $(seq 1 120); do [ "$(code "$B/healthz")" = 200 ] && break; sleep 1; done
+  [ "$(code "$B/healthz")" = 200 ] || fail "username [$U2] did not boot"
+  [ "$(code -u "$U2:$P" -L -c "$J" -b "$J" "$B/")" = 200 ] || fail "username [$U2] cannot log in"
+  [ "$(code -u "admin:$P" "$B/")" = 401 ] || fail "username [$U2]: other user accepted"
+done
 echo PASS

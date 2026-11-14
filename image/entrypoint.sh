@@ -63,6 +63,11 @@ git config --global init.defaultBranch main >/dev/null 2>&1 || true
 # nobody could read back or change.
 PASSWORD_HASH="$(caddy hash-password --plaintext "$DSH_UI_USERPASS")"
 
+# The username lands in the Caddyfile as a token. Unquoted, a space splits it
+# into two arguments and Caddy refuses the whole config, which crash-loops the
+# deploy. Quoted, only '"' needs escaping; Caddy keeps backslashes literally.
+CADDY_USER="\"${DSH_UI_USERNAME//\"/\\\"}\""
+
 
 cleanup() {
   trap - TERM INT
@@ -119,7 +124,7 @@ cat > /tmp/Caddyfile <<CADDY
 	# every handle block below.
 	@protected not path /healthz
 	basic_auth @protected {
-		${DSH_UI_USERNAME} ${PASSWORD_HASH}
+		${CADDY_USER} ${PASSWORD_HASH}
 	}
 
 	# Since 0.2 dsh has its own browser login: a per-process launch token,
