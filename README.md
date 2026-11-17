@@ -11,7 +11,7 @@ One container. Inside it:
 
 - **DeepSeek Harness** (`dsh web`), the agent harness DeepSeek publishes at
   [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness),
-  pinned to `0.1.0-rc.7`. Full coding agent: file editing, shell, file and web
+  pinned to `0.2.2-rc.3`. Full coding agent: file editing, shell, file and web
   search, skills, planning, goals, subagents, workflows.
 - **Caddy**, holding the public port with HTTP basic auth and forwarding to the
   harness on loopback.
@@ -124,10 +124,10 @@ volume.
 
 ## Upgrading
 
-The image pins `0.1.0-rc.7`. DeepSeek Harness is in developer preview and its
+The image pins `0.2.2-rc.3`. DeepSeek Harness is in developer preview and its
 own README warns of compatibility-breaking changes, which is why this is pinned
 rather than tracking latest. To move, change the service image tag to a newer
-`0.1.0-rc.N-rN` build and redeploy.
+`<version>-rN` build and redeploy.
 
 ## Build
 

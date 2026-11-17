@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git ripgrep less procps tini python3 \
     && rm -rf /var/lib/apt/lists/*
 
-ARG DSH_VERSION=0.2.1-rc.2
+ARG DSH_VERSION=0.2.2-rc.3
 RUN npm install -g "@deepseek-ai/dsh@${DSH_VERSION}" && npm cache clean --force
 
 # Re-enable the settings plane for a non-loopback browser.
@@ -34,7 +34,7 @@ RUN npm install -g "@deepseek-ai/dsh@${DSH_VERSION}" && npm cache clean --force
 # credential store, the General settings document - on the CLIENT side, by
 # reading the page's own hostname:
 #
-#   isLoopback: transport?.ownsHost === true || pageLocation === void 0 || isLoopbackHostname(pageLocation.hostname)
+#   isLoopback:transport?.ownsHost===true||pageLocation===void 0||isLoopbackHostname(pageLocation.hostname)
 #
 # There is no config knob for it. Served from any real domain the flag is
 # false, the settings scope silently falls back to an in-memory store, and the
@@ -51,13 +51,15 @@ RUN npm install -g "@deepseek-ai/dsh@${DSH_VERSION}" && npm cache clean --force
 # container advertises no native path-open capability), so nothing that needs a
 # desktop is switched on by this.
 #
-# Both greps are assertions. If a version bump reshapes this expression the
-# build fails here rather than shipping an image with a dead Settings page.
+# The match is an assertion. From 0.2.2 the browser bundle ships minified
+# (`isLoopback:transport?.ownsHost===true||...`), so the pattern ignores
+# whitespace, but it must match exactly once and the result must be present
+# afterwards. If a version bump reshapes the expression the build fails here
+# rather than shipping an image with a dead Settings page.
 RUN F=/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-connection/lib/client.browser.js \
-    && GATE='isLoopback: transport?.ownsHost === true || pageLocation === void 0 || isLoopbackHostname(pageLocation.hostname)' \
-    && grep -qF "$GATE" "$F" \
-    && python3 -c "import sys,pathlib; f=pathlib.Path(sys.argv[1]); t=f.read_text(); g=sys.argv[2]; assert t.count(g)==1, t.count(g); f.write_text(t.replace(g, 'isLoopback: true'))" "$F" "$GATE" \
-    && grep -qF 'isLoopback: true' "$F"
+    && python3 -c "import re,sys,pathlib; f=pathlib.Path(sys.argv[1]); t=f.read_text(); g=re.compile(r'isLoopback:\s*transport\?\.ownsHost\s*===\s*true\s*\|\|\s*pageLocation\s*===\s*void 0\s*\|\|\s*isLoopbackHostname\(pageLocation\.hostname\)'); n=len(g.findall(t)); assert n==1, n; t=g.sub('isLoopback:true', t); assert 'isLoopback:true' in t; f.write_text(t)" "$F" \
+    && grep -qF 'isLoopback:true' "$F" \
+    && ! grep -qF 'isLoopbackHostname(pageLocation.hostname)' "$F"
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
