@@ -12,7 +12,9 @@
 # whole thing work at all: upstream pins the privileged RPC plane (settings,
 # credentials, directory picker) to a loopback Host, so a proxy that forwarded
 # the Railway domain verbatim would serve a UI whose Settings page 403s.
-FROM node:22-bookworm-slim
+# dsh 0.2.3-alpha.2 requires Node ^24.22.3 || >=26.13.1 (package engines);
+# pinned to the exact patch so a floating tag cannot drop below the floor.
+FROM node:24.22.3-bookworm-slim
 
 # caddy is a static Go binary; copying it out of the official image beats
 # pinning a tarball URL that moves every release.
@@ -25,7 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git ripgrep less procps tini python3 \
     && rm -rf /var/lib/apt/lists/*
 
-ARG DSH_VERSION=0.2.2-rc.3
+ARG DSH_VERSION=0.2.3-alpha.2
 RUN npm install -g "@deepseek-ai/dsh@${DSH_VERSION}" && npm cache clean --force
 
 # Re-enable the settings plane for a non-loopback browser.

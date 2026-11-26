@@ -8,6 +8,18 @@ J="$(mktemp)"; trap 'docker rm -f "$NAME" >/dev/null 2>&1; rm -f "$J"' EXIT
 fail() { echo "FAIL: $*"; docker logs "$NAME" 2>&1 | tail -30; exit 1; }
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
+# The image must carry exactly the dsh the Dockerfile pins, on a Node that
+# satisfies that dsh's engines floor (a too-old Node is the 0.2.3 bump's trap).
+WANT="$(sed -n 's/^ARG DSH_VERSION=//p' "$(dirname "$0")/../image/Dockerfile")"
+GOT="$(docker run --rm --entrypoint dsh "$IMAGE" --version 2>&1 | tail -n1)"
+case "$GOT" in *"$WANT"*) ;; *) echo "FAIL: dsh --version [$GOT] does not report [$WANT]"; exit 1;; esac
+docker run --rm --entrypoint node "$IMAGE" -e '
+  const need = require("/usr/local/lib/node_modules/@deepseek-ai/dsh/package.json").engines.node;
+  const [a, b, c] = process.versions.node.split(".").map(Number);
+  const ok = a === 24 ? (b > 22 || (b === 22 && c >= 3)) : a >= 26 && (a > 26 || b > 13 || (b === 13 && c >= 1));
+  if (!ok) { console.error("FAIL: node", process.versions.node, "below engines", need); process.exit(1); }
+  console.log("node", process.versions.node, "satisfies", need);'
+
 docker run -d --name "$NAME" -p "$PORT:8080" -e DSH_UI_USERNAME=$U -e DSH_UI_USERPASS=$P "$IMAGE" >/dev/null
 for _ in $(seq 1 120); do [ "$(code "http://127.0.0.1:$PORT/healthz")" = 200 ] && break; sleep 1; done
 B="http://127.0.0.1:$PORT"
