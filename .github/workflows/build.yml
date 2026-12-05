@@ -42,7 +42,7 @@ jobs:
           # for nobody.
           platforms: linux/amd64
           tags: |
-            ghcr.io/${{ github.repository_owner }}/deepseek-harness-railway:0.2.3-alpha.2-r1
+            ghcr.io/${{ github.repository_owner }}/deepseek-harness-railway:0.2.3-alpha.3-r1
             ${{ github.ref == 'refs/heads/main' && format('ghcr.io/{0}/deepseek-harness-railway:latest', github.repository_owner) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
